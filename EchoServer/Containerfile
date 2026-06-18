@@ -1,0 +1,22 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY EchoServer/EchoServer.csproj EchoServer/
+RUN dotnet restore EchoServer/EchoServer.csproj
+
+COPY . ./
+RUN dotnet publish EchoServer/EchoServer.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+
+ENV ASPNETCORE_URLS=http://+:8080
+ENV TcpEcho__Port=5001
+ENV UdpEcho__Port=5002
+
+EXPOSE 8080
+EXPOSE 5001
+EXPOSE 5002/udp
+
+COPY --from=build /app/publish ./
+ENTRYPOINT ["dotnet", "EchoServer.dll"]
